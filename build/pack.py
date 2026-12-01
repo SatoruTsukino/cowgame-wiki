@@ -43,23 +43,21 @@ for mid,m in meshes.items():
     tot_v+=len(pos)
 open(OUT+'meshes.bin','wb').write(b''.join(chunks))
 print('meshes',len(index),'verts',tot_v,'bytes',off)
-# ---- textures -> atlas (dedupe identical) ----
-S=128; tex={}; uniq={}
-for f in glob.glob(D+'wikitex/*.rgba'):
+# ---- textures -> atlas pages (256px tiles, 16x16 per 4096px page; dedupe identical) ----
+S=256; PER=16; tex={}; uniq={}; order=[]
+for f in sorted(glob.glob(D+'wikitex256/*.rgba')):
     b=open(f,'rb').read(); h=hashlib.md5(b).hexdigest()
-    num=os.path.basename(f)[:-5]
-    if h not in uniq: uniq[h]=len(uniq)
-    tex['rbxassetid://'+num]=uniq[h]
-n=len(uniq); cols=math.ceil(math.sqrt(n)); rows=math.ceil(n/cols)
-atlas=Image.new('RGBA',(cols*S,rows*S),(0,0,0,0))
-byh={}
-for f in glob.glob(D+'wikitex/*.rgba'):
-    b=open(f,'rb').read(); h=hashlib.md5(b).hexdigest()
-    if h in byh: continue
-    byh[h]=1; i=uniq[h]
-    atlas.paste(Image.frombytes('RGBA',(S,S),b),((i%cols)*S,(i//cols)*S))
-atlas.save(OUT+'atlas.webp','WEBP',quality=82,method=6)
-print('textures',len(tex),'unique',n,'atlas',atlas.size,os.path.getsize(OUT+'atlas.webp'))
+    if h not in uniq: uniq[h]=len(uniq); order.append(b)
+    tex['rbxassetid://'+os.path.basename(f)[:-5]]=uniq[h]
+n=len(order); pages=[]
+for p in range((n+PER*PER-1)//(PER*PER)):
+    chunk=order[p*PER*PER:(p+1)*PER*PER]
+    rows=(len(chunk)+PER-1)//PER
+    im=Image.new('RGBA',(PER*S,PER*S),(0,0,0,0))
+    for k,b in enumerate(chunk): im.paste(Image.frombytes('RGBA',(S,S),b),((k%PER)*S,(k//PER)*S))
+    name='atlas%d.webp'%p; im.save(OUT+name,'WEBP',quality=85,method=6); pages.append(name)
+cols,rows=PER,PER
+print('textures',len(tex),'unique',n,'pages',pages,[os.path.getsize(OUT+p) for p in pages])
 # ---- coats ----
 def short(c): return c
 G=[]
@@ -77,9 +75,9 @@ for cid,parts in list(geo['Coats'].items())+[('__base',geo['Base'])]:
         e=[p[0]-1,p[1],p[2],p[3]]
         dec=p[4] if len(p)>4 and isinstance(p[4],list) else None
         mtex=p[5] if len(p)>5 else None
-        e.append([[d[0],tex.get(d[1],-1),d[2],d[3],d[4],d[5]] for d in dec] if dec else 0)
+        e.append([[d[0],tex.get(d[1],-1),d[2],d[3],d[4],d[5],(d[6] if len(d)>6 else 1)] for d in dec] if dec else 0)
         e.append(tex.get(mtex,-1) if mtex else -1)
         rows_.append(e)
     coats[cid]=rows_
-json.dump({'geo':G,'coats':coats,'mesh':index,'atlas':{'cols':cols,'rows':rows,'tile':S}},open(OUT+'coats.json','w'),separators=(',',':'))
+json.dump({'geo':G,'coats':coats,'mesh':index,'atlas':{'cols':cols,'rows':rows,'tile':S,'pages':pages}},open(OUT+'coats.json','w'),separators=(',',':'))
 print('coats.json',os.path.getsize(OUT+'coats.json'))

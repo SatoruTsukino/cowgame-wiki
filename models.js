@@ -12,15 +12,16 @@
       await loadScript(THREE_URL);
       await loadScript(ORBIT_URL);
       const [data, bin] = await Promise.all([
-        fetch("coats.json?v=b040b550").then((r) => r.json()),
+        fetch("coats.json?v=6504aa16").then((r) => r.json()),
         // meshes.txt = base64 of gzip of the binary mesh pack (artifacts don't serve .bin)
-        fetch("meshes.txt?v=f61964b4").then((r) => r.text()).then((t) => {
+        fetch("meshes.txt?v=604a34d2").then((r) => r.text()).then((t) => {
           const raw = Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0));
           return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
         }),
       ]);
-      const atlas = await new Promise((ok, fail) => new THREE.TextureLoader().load("atlas.webp?v=83efdd9e", ok, undefined, fail));
-      atlas.flipY = false; atlas.magFilter = THREE.LinearFilter; atlas.minFilter = THREE.LinearFilter; atlas.generateMipmaps = false;
+      // texture atlas pages (256px tiles); one Texture per page, shared by every overlay on that page
+      const atlas = await Promise.all((data.atlas.pages || ["atlas.webp"]).map((name) => new Promise((ok, fail) =>
+        new THREE.TextureLoader().load(name, (t) => { t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; ok(t); }, undefined, fail))));
       return makeBuilder(data, bin, atlas);
     })();
     return ready;
@@ -77,12 +78,14 @@
         gl_FragColor=vec4(c.rgb*tint*l,a); }`;
 
     function overlay(geo, texIndex, opts) {
-      const col = texIndex % A.cols, row = Math.floor(texIndex / A.cols);
+      const perPage = A.cols * A.rows, page = Math.floor(texIndex / perPage), local = texIndex % perPage;
+      const col = local % A.cols, row = Math.floor(local / A.cols);
+      const layer = opts.layer || 1; // Roblox Decal.ZIndex: higher draws on top
       return new T.ShaderMaterial({
         vertexShader: overlayVS, fragmentShader: overlayFS, transparent: true, depthWrite: false,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        polygonOffset: true, polygonOffsetFactor: -2 * layer, polygonOffsetUnits: -2 * layer,
         uniforms: {
-          map: { value: atlas }, tile: { value: new T.Vector4(col / A.cols, row / A.rows, 1 / A.cols, 1 / A.rows) },
+          map: { value: atlas[page] || atlas[0] }, tile: { value: new T.Vector4(col / A.cols, row / A.rows, 1 / A.cols, 1 / A.rows) },
           mode: { value: opts.mode }, face: { value: opts.face || 0 }, tint: { value: new T.Color(opts.tint || "#ffffff") },
           alpha: { value: opts.alpha == null ? 1 : opts.alpha }, studs: { value: new T.Vector2(opts.su || 0, opts.sv || 0) },
           size: { value: new T.Vector3(...(opts.size || [1, 1, 1])) },
@@ -126,9 +129,10 @@
         };
         add(material(hex, transp, mat));
         if (mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
-        if (decals) for (const [face, ti, tint, dt, su, sv] of decals) {
+        if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
           if (ti < 0) continue;
-          add(overlay(geo, ti, { mode: 1, face: FACES[face] || 0, tint: "#" + tint, alpha: 1 - dt, su, sv, size: [sx, sy, sz] }), 2);
+          const layer = z || 1;
+          add(overlay(geo, ti, { mode: 1, face: FACES[face] || 0, tint: "#" + tint, alpha: 1 - dt, su, sv, size: [sx, sy, sz], layer }), 2 + layer);
         }
         group.add(holder);
       }
