@@ -187,6 +187,12 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
     const body = [];
     if (it.tag) body.push(`<p class="d-tag">“${esc(it.tag)}”</p>`);
     if (it.desc && it.desc !== it.tag) body.push(`<p class="d-desc">${esc(it.desc)}</p>`);
+    // coats whose art the client can't export (merged "union" parts): show frames from the in-game preview
+    const INGAME = { WindmillAtDusk: "windmill", HatsuneMiCow: "micow" };
+    if (kind === "coat" && INGAME[id]) {
+      const pics = [1, 2, 3, 4].map((n) => `<img src="ingame/${INGAME[id]}-${n}.jpg" width="420" height="540" alt="${esc(it.name)} in the in-game preview, view ${n}" loading="lazy">`).join("");
+      body.push(`<h4 class="d-h">In-game look</h4><p class="d-sub">Captured from the game's own preview. Part of this coat is built from merged shapes the game doesn't let us export, so the 3D model is an approximation.</p><div class="d-shots">${pics}</div>`);
+    }
     const mods = kind === "coat" ? Object.entries(A.mods).filter(([, m]) => m.coats.includes(id)) : [];
     if (mods.length) {
       body.push(`<h4 class="d-h">Mods</h4><p class="d-sub">Extras your ${esc(it.name)} grows into as you graze in it.</p>`);

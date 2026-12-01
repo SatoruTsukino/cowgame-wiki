@@ -190,6 +190,8 @@ footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule);
 .wm-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.5rem 1.5rem; margin-top: 0.6rem; font-size: 0.88rem; }
 .wm-legend h4 { margin: 0.4rem 0 0.2rem; font: 700 1rem var(--font-display); }
 .wm-legend ul { margin: 0; padding-left: 1.1rem; }
+.d-shots { display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.3rem; }
+.d-shots img { flex: 0 0 auto; width: 9.5rem; height: auto; border-radius: 8px; border: 1px solid var(--rule); scroll-snap-align: start; }
 </style>
 </head>
 <body>
@@ -985,6 +987,12 @@ calorie multiplier at n = 1.22ⁿ         (× 2 once every aura path is complete
     const body = [];
     if (it.tag) body.push(`<p class="d-tag">“${esc(it.tag)}”</p>`);
     if (it.desc && it.desc !== it.tag) body.push(`<p class="d-desc">${esc(it.desc)}</p>`);
+    // coats whose art the client can't export (merged "union" parts): show frames from the in-game preview
+    const INGAME = { WindmillAtDusk: "windmill", HatsuneMiCow: "micow" };
+    if (kind === "coat" && INGAME[id]) {
+      const pics = [1, 2, 3, 4].map((n) => `<img src="ingame/${INGAME[id]}-${n}.jpg" width="420" height="540" alt="${esc(it.name)} in the in-game preview, view ${n}" loading="lazy">`).join("");
+      body.push(`<h4 class="d-h">In-game look</h4><p class="d-sub">Captured from the game's own preview. Part of this coat is built from merged shapes the game doesn't let us export, so the 3D model is an approximation.</p><div class="d-shots">${pics}</div>`);
+    }
     const mods = kind === "coat" ? Object.entries(A.mods).filter(([, m]) => m.coats.includes(id)) : [];
     if (mods.length) {
       body.push(`<h4 class="d-h">Mods</h4><p class="d-sub">Extras your ${esc(it.name)} grows into as you graze in it.</p>`);
