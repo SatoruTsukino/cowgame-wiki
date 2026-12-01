@@ -12,14 +12,14 @@
       await loadScript(THREE_URL);
       await loadScript(ORBIT_URL);
       const [data, bin] = await Promise.all([
-        fetch("coats.json").then((r) => r.json()),
+        fetch("coats.json?v=b040b550").then((r) => r.json()),
         // meshes.txt = base64 of gzip of the binary mesh pack (artifacts don't serve .bin)
-        fetch("meshes.txt").then((r) => r.text()).then((t) => {
+        fetch("meshes.txt?v=f61964b4").then((r) => r.text()).then((t) => {
           const raw = Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0));
           return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
         }),
       ]);
-      const atlas = await new Promise((ok, fail) => new THREE.TextureLoader().load("atlas.webp", ok, undefined, fail));
+      const atlas = await new Promise((ok, fail) => new THREE.TextureLoader().load("atlas.webp?v=83efdd9e", ok, undefined, fail));
       atlas.flipY = false; atlas.magFilter = THREE.LinearFilter; atlas.minFilter = THREE.LinearFilter; atlas.generateMipmaps = false;
       return makeBuilder(data, bin, atlas);
     })();
