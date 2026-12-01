@@ -128,12 +128,16 @@
   const tag = (name, attrs, parent) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
 
   const controls = el.querySelector(".wm-controls");
-  const svg = tag("svg", { viewBox: `${X0} ${Z0} ${W} ${H}`, role: "img", "aria-label": "Top-down map of the pastures" });
+  const V = M.view || [X0, Z0, W, H];
+  const svg = tag("svg", { viewBox: V.join(" "), role: "img", "aria-label": "Map of the island from the in-game Barn Book atlas" });
   el.querySelector(".wm-stage").appendChild(svg);
   tag("image", { href: M.img, x: X0, y: Z0, width: W, height: H, preserveAspectRatio: "none" }, svg);
   const info = el.querySelector(".wm-info");
 
   const gAreas = tag("g", { class: "wm-areas" }, svg);
+  for (const a of M.areas) for (const poly of a.polys || []) {
+    tag("polygon", { points: poly.map((p) => p.join(",")).join(" "), class: "wm-zone" }, gAreas);
+  }
   for (const a of M.areas) {
     const g = tag("g", {}, gAreas);
     const w = a.name.length * 21 + 44;
@@ -189,11 +193,13 @@
 
   // zoom & pan: wheel / pinch / drag, plus buttons
   const stage = el.querySelector(".wm-stage");
-  let vb = { x: X0, y: Z0, w: W, h: H };
+  const ASPECT = V[2] / V[3];
+  let vb = { x: V[0], y: V[1], w: V[2], h: V[3] };
   const apply = () => svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   const clampVb = () => {
-    vb.w = Math.min(W, Math.max(W / 8, vb.w)); vb.h = vb.w * (H / W);
-    vb.x = Math.min(X0 + W - vb.w, Math.max(X0, vb.x)); vb.y = Math.min(Z0 + H - vb.h, Math.max(Z0, vb.y));
+    vb.w = Math.min(W, Math.max(V[2] / 6, vb.w)); vb.h = vb.w / ASPECT;
+    vb.x = vb.w <= W ? Math.min(X0 + W - vb.w, Math.max(X0, vb.x)) : X0 + (W - vb.w) / 2;
+    vb.y = vb.h <= H ? Math.min(Z0 + H - vb.h, Math.max(Z0, vb.y)) : Z0 + (H - vb.h) / 2;
   };
   function zoomAt(f, cx, cy) {
     const r = svg.getBoundingClientRect();
@@ -201,7 +207,7 @@
     const wx = vb.x + px * vb.w, wy = vb.y + py * vb.h;
     vb.w /= f; vb.h /= f; vb.x = wx - px * vb.w; vb.y = wy - py * vb.h; clampVb(); apply();
   }
-  stage.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey && vb.w === W) return; e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, { passive: false });
+  stage.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, { passive: false });
   const pts = new Map(); let last = null, pinch = null;
   stage.addEventListener("pointerdown", (e) => { if (e.target.closest(".wm-pin, .wm-zoom")) return; pts.set(e.pointerId, e); stage.setPointerCapture(e.pointerId); last = e; });
   stage.addEventListener("pointermove", (e) => {
@@ -220,7 +226,7 @@
   stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
   const zb = document.createElement("div"); zb.className = "wm-zoom";
   zb.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset">Reset</button>';
-  zb.addEventListener("click", (e) => { const z = e.target.dataset.z; if (z === "in") zoomAt(1.5); else if (z === "out") zoomAt(1 / 1.5); else if (z === "reset") { vb = { x: X0, y: Z0, w: W, h: H }; apply(); } });
+  zb.addEventListener("click", (e) => { const z = e.target.dataset.z; if (z === "in") zoomAt(1.5); else if (z === "out") zoomAt(1 / 1.5); else if (z === "reset") { vb = { x: V[0], y: V[1], w: V[2], h: V[3] }; apply(); } });
   stage.appendChild(zb);
 })();
 

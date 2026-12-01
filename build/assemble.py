@@ -192,7 +192,7 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
       body.push(`<h4 class="d-h">Mods</h4><p class="d-sub">Extras your ${esc(it.name)} grows into as you graze in it.</p>`);
       mods.forEach(([mid, m]) => {
         const blocks = ICONS && (ICONS.i[mid === "Spots" ? "SpotsCoatCard" : ICONS.n[id]] || ICONS.i[ICONS.n[id]]);
-        body.push(`<div class="d-mod"><div class="d-ico">${blocks ? iconSvg(blocks, tint) : ""}</div><div><b>${esc(m.name)}</b><p>${esc(m.req)}.</p></div><button type="button" class="d-try" aria-pressed="false" data-mod="mod:${esc(mid)}:${esc(id)}">Try on</button></div>`);
+        body.push(`<div class="d-mod"><div class="d-ico">${blocks ? iconSvg(blocks, tint, "-4 -4 104 104") : ""}</div><div><b>${esc(m.name)}</b><p>${esc(m.req)}.</p></div><button type="button" class="d-try" aria-pressed="false" data-mod="mod:${esc(mid)}:${esc(id)}">Try on</button></div>`);
       });
     }
     body.push(`<div class="d-how"><b>How to get it</b><p>${esc(it.how || it.source)}</p></div>`);
@@ -215,7 +215,7 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
     const b = e.target.closest && e.target.closest(".thumb[data-kind]"); if (b) detail(b.dataset.kind, b.dataset.id);
   });
   // closet icons: the game's own pixel art, drawn from blocks captured live (#ff00ff = the coat's colour)
-  function iconSvg(blocks, tint) {
+  function iconSvg(blocks, tint, vb) {
     const defs = [], body = [];
     blocks.forEach((b, i) => {
       const [x, y, w, h, col, tr, rot, , , rad, grad] = b;
@@ -230,7 +230,7 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
       const t = rot ? ` transform="rotate(${rot} ${x + w / 2} ${y + h / 2})"` : "";
       body.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(rad, w / 2, h / 2)}" fill="${fill}"${tr ? ` fill-opacity="${1 - tr}"` : ""}${t}/>`);
     });
-    return `<svg class="icon" viewBox="-96 -42 288 192" role="img" aria-hidden="true" shape-rendering="crispEdges"><defs>${defs.join("")}</defs>${body.join("")}</svg>`;
+    return `<svg class="icon" viewBox="${vb || "-96 -42 288 192"}" role="img" aria-hidden="true" shape-rendering="crispEdges"><defs>${defs.join("")}</defs>${body.join("")}</svg>`;
   }
   let iconsLoaded = false;
   function loadIcons() {
