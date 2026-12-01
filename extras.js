@@ -136,9 +136,9 @@
   const gAreas = tag("g", { class: "wm-areas" }, svg);
   for (const a of M.areas) {
     const g = tag("g", {}, gAreas);
-    const w = a.name.length * 15 + 34;
-    tag("rect", { x: a.x - w / 2, y: a.z - 22, width: w, height: 40, rx: 10, class: "wm-area-bg" }, g);
-    tag("text", { x: a.x, y: a.z + 7, "text-anchor": "middle", class: "wm-area-text" }, g).textContent = a.name;
+    const w = a.name.length * 21 + 44;
+    tag("rect", { x: a.x - w / 2, y: a.z - 30, width: w, height: 54, rx: 12, class: "wm-area-bg" }, g);
+    tag("text", { x: a.x, y: a.z + 10, "text-anchor": "middle", class: "wm-area-text" }, g).textContent = a.name;
   }
   const gPlaces = tag("g", { class: "wm-places" }, svg);
   for (const p of M.places) {
@@ -152,8 +152,8 @@
     layerGroups[L.id] = g;
     for (const pin of L.pins) {
       const b = tag("g", { class: "wm-pin", tabindex: "0", role: "button", "aria-label": pin.label }, g);
-      tag("circle", { cx: pin.x, cy: pin.z, r: 19, fill: pin.color, class: "wm-pin-dot" }, b);
-      tag("text", { x: pin.x, y: pin.z + 8, "text-anchor": "middle", class: "wm-pin-num", fill: pin.color === "#ffd21f" || pin.color === "#e0a21b" ? "#222" : "#fff" }, b).textContent = pin.n;
+      tag("circle", { cx: pin.x, cy: pin.z, r: 22, fill: pin.color, class: "wm-pin-dot" }, b);
+      tag("text", { x: pin.x, y: pin.z + 9, "text-anchor": "middle", class: "wm-pin-num", fill: pin.color === "#ffd21f" || pin.color === "#e0a21b" ? "#222" : "#fff" }, b).textContent = pin.n;
       const show = () => { info.innerHTML = `<b>${esc(pin.label)}</b><span>${esc(pin.detail || "")}</span>`; };
       b.addEventListener("click", show);
       b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
@@ -186,6 +186,42 @@
   toggle("areas", "Area names", true, vis(gAreas));
   toggle("places", "Places", false, vis(gPlaces));
   renderLegend();
+
+  // zoom & pan: wheel / pinch / drag, plus buttons
+  const stage = el.querySelector(".wm-stage");
+  let vb = { x: X0, y: Z0, w: W, h: H };
+  const apply = () => svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const clampVb = () => {
+    vb.w = Math.min(W, Math.max(W / 8, vb.w)); vb.h = vb.w * (H / W);
+    vb.x = Math.min(X0 + W - vb.w, Math.max(X0, vb.x)); vb.y = Math.min(Z0 + H - vb.h, Math.max(Z0, vb.y));
+  };
+  function zoomAt(f, cx, cy) {
+    const r = svg.getBoundingClientRect();
+    const px = cx == null ? 0.5 : (cx - r.left) / r.width, py = cy == null ? 0.5 : (cy - r.top) / r.height;
+    const wx = vb.x + px * vb.w, wy = vb.y + py * vb.h;
+    vb.w /= f; vb.h /= f; vb.x = wx - px * vb.w; vb.y = wy - py * vb.h; clampVb(); apply();
+  }
+  stage.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey && vb.w === W) return; e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, { passive: false });
+  const pts = new Map(); let last = null, pinch = null;
+  stage.addEventListener("pointerdown", (e) => { if (e.target.closest(".wm-pin, .wm-zoom")) return; pts.set(e.pointerId, e); stage.setPointerCapture(e.pointerId); last = e; });
+  stage.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, e);
+    const r = svg.getBoundingClientRect();
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (pinch) zoomAt(d / pinch, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+      pinch = d; return;
+    }
+    if (last) { vb.x -= ((e.clientX - last.clientX) / r.width) * vb.w; vb.y -= ((e.clientY - last.clientY) / r.height) * vb.h; clampVb(); apply(); }
+    last = e;
+  });
+  const end = (e) => { pts.delete(e.pointerId); pinch = null; last = pts.size ? [...pts.values()][0] : null; };
+  stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
+  const zb = document.createElement("div"); zb.className = "wm-zoom";
+  zb.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset">Reset</button>';
+  zb.addEventListener("click", (e) => { const z = e.target.dataset.z; if (z === "in") zoomAt(1.5); else if (z === "out") zoomAt(1 / 1.5); else if (z === "reset") { vb = { x: X0, y: Z0, w: W, h: H }; apply(); } });
+  stage.appendChild(zb);
 })();
 
 // links that open a page and then scroll to a section on it

@@ -164,17 +164,20 @@ footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule);
 .wm-controls { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; background: var(--panel); border-radius: 10px; padding: 0.6rem 0.9rem; font-size: 0.92rem; }
 .wm-controls label { display: inline-flex; gap: 0.35rem; align-items: center; }
 .wm-group { font: 700 0.75rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.wm-stage { margin-top: 0.6rem; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.wm-stage { position: relative; margin-top: 0.6rem; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; touch-action: none; cursor: grab; }
+.wm-stage:active { cursor: grabbing; }
+.wm-zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.wm-zoom button { font: 700 1rem/1 var(--font-body); min-width: 2.2rem; height: 2.2rem; padding: 0 0.5rem; border-radius: 8px; border: 1px solid #2b241833; background: #fffaf0; color: #2b2418; cursor: pointer; }
 .wm-stage svg { display: block; width: 100%; height: auto; }
 .wm-area-bg { fill: #fffaf0; fill-opacity: 0.88; stroke: #2b2418; stroke-opacity: 0.25; stroke-width: 2; }
-.wm-area-text { font: 700 26px var(--font-display); fill: #2b2418; }
+.wm-area-text { font: 700 36px var(--font-display); fill: #2b2418; }
 .wm-place-dot { fill: #2b2418; stroke: #fffaf0; stroke-width: 4; }
-.wm-place-text { font: 600 20px var(--font-body); fill: #fffaf0; paint-order: stroke; stroke: #2b2418; stroke-width: 5px; }
+.wm-place-text { font: 700 26px var(--font-body); fill: #fffaf0; paint-order: stroke; stroke: #2b2418; stroke-width: 5px; }
 .wm-pin { cursor: pointer; }
 .wm-pin-dot { stroke: #fff; stroke-width: 5; }
 .wm-pin:hover .wm-pin-dot, .wm-pin:focus .wm-pin-dot { stroke: #2b2418; }
 .wm-pin:focus { outline: none; }
-.wm-pin-num { font: 700 22px var(--font-body); pointer-events: none; }
+.wm-pin-num { font: 700 26px var(--font-body); pointer-events: none; }
 .wm-info { display: grid; gap: 0.2rem; margin: 0.6rem 0 0; padding: 0.6rem 0.8rem; background: var(--panel); border-radius: 8px; font-size: 0.9rem; min-height: 2.6rem; }
 .wm-info span { color: var(--muted); }
 .wm-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.5rem 1.5rem; margin-top: 0.6rem; font-size: 0.88rem; }
