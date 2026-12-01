@@ -3,7 +3,7 @@
 A player wiki for the Roblox game *POV You Are A Cow Simulator* ("Cow Game"): grazing, upgrades, rebirths, auras,
 Field Raids, animals, every obtainable coat and accessory as a 3D model, crate odds, quests, unlocks and a world map.
 
-Live site: https://satorutsukino.github.io/cowgame-wiki/
+Live site: https://chamomile.is-pro.dev/
 
 ## How it's made
 
