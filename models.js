@@ -79,7 +79,7 @@
           if(u<0.||u>1.||v<0.||v>1.) discard; uv=vec2(u,v); }
         vec4 c=texture2D(map, tile.xy+clamp(uv,.004,.996)*tile.zw);
         float a=c.a*alpha; if(a<.03) discard;
-        vec3 wn=normalize(vWN); float l=.82+.22*max(dot(wn,normalize(vec3(.5,.8,-.4))),0.)+.08*wn.y;
+        vec3 wn=normalize(vWN); float l=.68+.18*max(dot(wn,normalize(vec3(.5,.8,-.4))),0.)+.06*wn.y;
         gl_FragColor=vec4(c.rgb*tint*l,a); }`;
 
     function overlay(geo, texIndex, opts) {
@@ -171,9 +171,9 @@
 
     // soft, bright lighting like the in-game wardrobe preview
     function lights(scene) {
-      scene.add(new T.HemisphereLight(0xfffdf6, 0xb9ad98, 0.95));
-      const key = new T.DirectionalLight(0xffffff, 0.55); key.position.set(5, 9, -4); scene.add(key);
-      const fill = new T.DirectionalLight(0xfff4e0, 0.25); fill.position.set(-6, 3, 5); scene.add(fill);
+      scene.add(new T.HemisphereLight(0xfffdf6, 0xb9ad98, 0.72));
+      const key = new T.DirectionalLight(0xffffff, 0.42); key.position.set(5, 9, -4); scene.add(key);
+      const fill = new T.DirectionalLight(0xfff4e0, 0.18); fill.position.set(-6, 3, 5); scene.add(fill);
     }
 
     // grass pedestal from the in-game Preview screen
