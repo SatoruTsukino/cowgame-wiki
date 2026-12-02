@@ -122,7 +122,8 @@
   const src = document.getElementById("map-data");
   if (!el || !src) return;
   const M = JSON.parse(src.textContent);
-  const [X0, Z0, W, H] = M.box;
+  // whole live map underneath (M.base), sharper pasture tiles on top (M.box); zoom/pan limits use the whole map
+  const [X0, Z0, W, H] = M.base ? M.base.box : M.box;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const NS = "http://www.w3.org/2000/svg";
   const tag = (name, attrs, parent) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
@@ -131,7 +132,8 @@
   const V = M.view || [X0, Z0, W, H];
   const svg = tag("svg", { viewBox: V.join(" "), role: "img", "aria-label": "Map of the island from the in-game Barn Book atlas" });
   el.querySelector(".wm-stage").appendChild(svg);
-  tag("image", { href: M.img, x: X0, y: Z0, width: W, height: H, preserveAspectRatio: "none" }, svg);
+  if (M.base) tag("image", { href: M.base.img, x: X0, y: Z0, width: W, height: H, preserveAspectRatio: "none" }, svg);
+  tag("image", { href: M.img, x: M.box[0], y: M.box[1], width: M.box[2], height: M.box[3], preserveAspectRatio: "none" }, svg);
   const info = el.querySelector(".wm-info");
 
   const gAreas = tag("g", { class: "wm-areas" }, svg);
