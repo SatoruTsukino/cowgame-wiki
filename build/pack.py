@@ -79,5 +79,20 @@ for cid,parts in list(geo['Coats'].items())+[('__base',geo['Base'])]:
         e.append(tex.get(mtex,-1) if mtex else -1)
         rows_.append(e)
     coats[cid]=rows_
-json.dump({'geo':G,'coats':coats,'mesh':index,'atlas':{'cols':cols,'rows':rows,'tile':S,'pages':pages}},open(OUT+'coats.json','w'),separators=(',',':'))
+# Windmill at Dusk: its art is merged union geometry the client can't export, so the painted faces are
+# recreated from an in-game recording (windmill_paint.py) and applied to the torso; the two scanned
+# art unions they replace are dropped.
+extra={'wm-right':['windmill-art.webp',0,0,1,512/1536],'wm-left':['windmill-art.webp',0,512/1536,1,512/1536],
+       'wm-back':['windmill-art.webp',0,1024/1536,0.5,448/1536]}
+TORSO='rbxassetid://101400836507146'
+for key in [k for k in coats if k=='WindmillAtDusk' or k.startswith('mod:') and k.endswith(':WindmillAtDusk')]:
+    rows_=[]
+    for e in coats[key]:
+        shape,size,cf,mt,ms,mid=G[e[0]]
+        if isinstance(mid,str) and (mid.startswith('union:WindmillAtDuskSky') or mid.startswith('union:WindmillAtDuskPanorama')): continue
+        if shape=='MeshPart' and mid==TORSO:
+            e=list(e); e[4]=[['Right','wm-right','ffffff',0,0,0,5],['Left','wm-left','ffffff',0,0,0,5],['Back','wm-back','ffffff',0,0,0,5]]
+        rows_.append(e)
+    coats[key]=rows_
+json.dump({'geo':G,'coats':coats,'mesh':index,'atlas':{'cols':cols,'rows':rows,'tile':S,'pages':pages,'extra':extra}},open(OUT+'coats.json','w'),separators=(',',':'))
 print('coats.json',os.path.getsize(OUT+'coats.json'))

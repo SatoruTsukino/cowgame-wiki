@@ -191,7 +191,10 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
     const INGAME = { WindmillAtDusk: "windmill", HatsuneMiCow: "micow" };
     if (kind === "coat" && INGAME[id]) {
       const pics = [1, 2, 3, 4].map((n) => `<img src="ingame/${INGAME[id]}-${n}.jpg" width="420" height="540" alt="${esc(it.name)} in the in-game preview, view ${n}" loading="lazy">`).join("");
-      body.push(`<h4 class="d-h">In-game look</h4><p class="d-sub">Captured from the game's own preview. Part of this coat is built from merged shapes the game doesn't let us export, so the 3D model is an approximation.</p><div class="d-shots">${pics}</div>`);
+      const note = id === "WindmillAtDusk"
+        ? "Captured from the game's own preview. The game builds this coat's body art from merged shapes it doesn't let us export, so the art on the 3D model is recreated from in-game footage."
+        : "Captured from the game's own preview. Part of this coat is built from merged shapes the game doesn't let us export, so the 3D model is an approximation.";
+      body.push(`<h4 class="d-h">In-game look</h4><p class="d-sub">${note}</p><div class="d-shots">${pics}</div>`);
     }
     const mods = kind === "coat" ? Object.entries(A.mods).filter(([, m]) => m.coats.includes(id)) : [];
     if (mods.length) {

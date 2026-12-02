@@ -12,7 +12,7 @@
       await loadScript(THREE_URL);
       await loadScript(ORBIT_URL);
       const [data, bin] = await Promise.all([
-        fetch("coats.json?v=6504aa16").then((r) => r.json()),
+        fetch("coats.json?v=a7600334").then((r) => r.json()),
         // meshes.txt = base64 of gzip of the binary mesh pack (artifacts don't serve .bin)
         fetch("meshes.txt?v=604a34d2").then((r) => r.text()).then((t) => {
           const raw = Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0));
@@ -20,8 +20,13 @@
         }),
       ]);
       // texture atlas pages (256px tiles); one Texture per page, shared by every overlay on that page
-      const atlas = await Promise.all((data.atlas.pages || ["atlas.webp"]).map((name) => new Promise((ok, fail) =>
-        new THREE.TextureLoader().load(name, (t) => { t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; ok(t); }, undefined, fail))));
+      const load = (name) => new Promise((ok, fail) =>
+        new THREE.TextureLoader().load(name, (t) => { t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; ok(t); }, undefined, fail));
+      const atlas = await Promise.all((data.atlas.pages || ["atlas.webp"]).map(load));
+      // extra single-image textures (e.g. art recreated from in-game footage), keyed by name
+      const extraPages = [...new Set(Object.values(data.atlas.extra || {}).map((e) => e[0]))];
+      const extraTex = Object.fromEntries(await Promise.all(extraPages.map(async (n) => [n, await load(n)])));
+      atlas.extra = extraTex;
       return makeBuilder(data, bin, atlas);
     })();
     return ready;
@@ -74,18 +79,25 @@
           if(u<0.||u>1.||v<0.||v>1.) discard; uv=vec2(u,v); }
         vec4 c=texture2D(map, tile.xy+clamp(uv,.004,.996)*tile.zw);
         float a=c.a*alpha; if(a<.03) discard;
-        float l=.55+.5*max(dot(normalize(vWN),normalize(vec3(-.4,.8,-.5))),0.);
+        vec3 wn=normalize(vWN); float l=.82+.22*max(dot(wn,normalize(vec3(.5,.8,-.4))),0.)+.08*wn.y;
         gl_FragColor=vec4(c.rgb*tint*l,a); }`;
 
     function overlay(geo, texIndex, opts) {
-      const perPage = A.cols * A.rows, page = Math.floor(texIndex / perPage), local = texIndex % perPage;
-      const col = local % A.cols, row = Math.floor(local / A.cols);
+      let map, tileRect;
+      if (typeof texIndex === "string") {
+        const [img, x, y, w, h] = A.extra[texIndex];
+        map = atlas.extra[img]; tileRect = new T.Vector4(x, y, w, h);
+      } else {
+        const perPage = A.cols * A.rows, page = Math.floor(texIndex / perPage), local = texIndex % perPage;
+        const col = local % A.cols, row = Math.floor(local / A.cols);
+        map = atlas[page] || atlas[0]; tileRect = new T.Vector4(col / A.cols, row / A.rows, 1 / A.cols, 1 / A.rows);
+      }
       const layer = opts.layer || 1; // Roblox Decal.ZIndex: higher draws on top
       return new T.ShaderMaterial({
         vertexShader: overlayVS, fragmentShader: overlayFS, transparent: true, depthWrite: false,
         polygonOffset: true, polygonOffsetFactor: -2 * layer, polygonOffsetUnits: -2 * layer,
         uniforms: {
-          map: { value: atlas[page] || atlas[0] }, tile: { value: new T.Vector4(col / A.cols, row / A.rows, 1 / A.cols, 1 / A.rows) },
+          map: { value: map }, tile: { value: tileRect },
           mode: { value: opts.mode }, face: { value: opts.face || 0 }, tint: { value: new T.Color(opts.tint || "#ffffff") },
           alpha: { value: opts.alpha == null ? 1 : opts.alpha }, studs: { value: new T.Vector2(opts.su || 0, opts.sv || 0) },
           size: { value: new T.Vector3(...(opts.size || [1, 1, 1])) },
@@ -130,7 +142,7 @@
         add(material(hex, transp, mat));
         if (mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
         if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
-          if (ti < 0) continue;
+          if (typeof ti !== "string" && ti < 0) continue;
           const layer = z || 1;
           add(overlay(geo, ti, { mode: 1, face: FACES[face] || 0, tint: "#" + tint, alpha: 1 - dt, su, sv, size: [sx, sy, sz], layer }), 2 + layer);
         }
