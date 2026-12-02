@@ -16,6 +16,26 @@ for f in glob.glob(D+'wikimesh/*.json'):
     m=json.load(open(f)); meshes[m['id']]=m
 # union parts: convex hulls rebuilt from a live raycast scan (unions expose no mesh data)
 UN=json.load(open('unions.json'))
+def sparkle(inner=0.13, n=4):
+    # flat four-point sparkle filling a unit box: points on the two long axes (Y, Z), thin along X
+    pts=[]
+    for i in range(2*n):
+        ang=i*3.141592653589793/n; r=0.5 if i%2==0 else inner*2**0.5
+        pts.append((r*__import__('math').cos(ang), r*__import__('math').sin(ang)))
+    v=[]; f=[]
+    for x in (-0.5,0.5):
+        v.append([x,0,0]); v+=[[x,py,pz] for py,pz in pts]
+    m=len(pts)
+    for i in range(m):
+        j=(i+1)%m
+        f+=[0,1+j,1+i]                                  # face at -X
+        f+=[m+1,m+2+i,m+2+j]                            # face at +X
+        a,b,c,d=1+i,1+j,m+2+i,m+2+j                     # side quad
+        f+=[a,b,d,a,d,c]
+    return {'v':[c for p in v for c in p],'f':f}
+# Windmill at Dusk's Evening Star is a flat union; its scanned hull reads as a diamond, so draw the sparkle
+for k in list(UN):
+    if k.startswith('WindmillAtDuskEveningStar|'): UN[k]=sparkle()
 for k,u in UN.items():
     meshes['union:'+k]={'id':'union:'+k,'v':u['v'],'u':[],'f':[x for i in u['f'] for x in (i,-1)]}
 index={}; chunks=[]; off=0
