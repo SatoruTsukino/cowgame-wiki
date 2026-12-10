@@ -12,9 +12,9 @@
       await loadScript(THREE_URL);
       await loadScript(ORBIT_URL);
       const [data, bin] = await Promise.all([
-        fetch("coats.json?v=9b055e1e").then((r) => r.json()),
+        fetch("coats.json?v=16109b7e").then((r) => r.json()),
         // meshes.txt = base64 of gzip of the binary mesh pack (artifacts don't serve .bin)
-        fetch("meshes.txt?v=ff9bc80c").then((r) => r.text()).then((t) => {
+        fetch("meshes.txt?v=ad0b8377").then((r) => r.text()).then((t) => {
           const raw = Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0));
           return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
         }),
@@ -108,7 +108,7 @@
 
     function material(hex, transp, mat) {
       const color = new T.Color("#" + hex);
-      const m = new T.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0 });
+      const m = new T.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, side: T.DoubleSide });
       if (mat === "Metal" || mat === "DiamondPlate" || mat === "CorrodedMetal" || mat === "Foil") { m.metalness = 0.55; m.roughness = 0.35; }
       else if (mat === "Fabric" || mat === "Leather" || mat === "Grass" || mat === "Sand") m.roughness = 0.95;
       else if (mat === "Wood" || mat === "WoodPlanks" || mat === "Slate") m.roughness = 0.85;
@@ -141,7 +141,7 @@
         if (mid === "rbxassetid://118307746348495") { mat0.polygonOffset = true; mat0.polygonOffsetFactor = -2; mat0.polygonOffsetUnits = -100; }
         add(mat0, transp > 0 ? 20 : 0);
       }
-      if (mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
+      if (typeof mtex === "string" || mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
       if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
         if (typeof ti !== "string" && ti < 0) continue;
         const layer = z || 1;
@@ -183,6 +183,9 @@
         const acc = data.coats["acc:" + id];
         if (!acc) continue;
         for (const p of acc) {
+          const mid = data.geo[p[0]][5];
+          if (cfg.Horns && slot !== "Horns" && HORN_MIDS.has(mid)) continue;
+          if (cfg.Hooves && slot !== "Hooves" && mid === HOOF_MID) continue;
           if (!classicSigs.has(partSig(p))) addPart(group, p);
         }
       }
