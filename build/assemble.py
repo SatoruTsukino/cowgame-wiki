@@ -25,6 +25,19 @@ PAGES = [
 secs['skins'] = '''<h2 id="skins">Skins</h2>
 <p>Every coat you can get in the live game right now (163 as of 1 December 2026), with what it takes to get one. Each picture is a 3D model rebuilt from the coat's real parts, meshes and textures, captured from a live server. Click any coat to turn it around.</p>
 <p class="note">Event, legacy and gift-only coats that can't be earned right now aren't listed. They'll be added when they come back.</p>
+<div class="customizer" id="cow-customizer">
+  <div class="cz-stage"><canvas id="cz-canvas" aria-label="Custom cow 3D preview"></canvas><p class="v-status" id="cz-status">Loading 3D preview…</p></div>
+  <div class="cz-controls">
+    <label>Coat / outfit <select id="cz-coat"></select></label>
+    <label id="cz-mod-wrap" hidden>Coat mod <select id="cz-mod"><option value="">None</option></select></label>
+    <label>Hat <select id="cz-Headwear"><option value="">None</option></select></label>
+    <label>Horns <select id="cz-Horns"><option value="">Default</option></select></label>
+    <label>Hooves <select id="cz-Hooves"><option value="">Default</option></select></label>
+    <label>Bell <select id="cz-Bell"><option value="">None</option></select></label>
+    <label>Coat detail <select id="cz-CoatDetail"><option value="">None</option></select></label>
+    <div class="cz-btns"><button type="button" id="cz-rand">Randomize</button><button type="button" id="cz-reset">Reset</button></div>
+  </div>
+</div>
 <div class="filters" role="search">
   <label for="sk-q">Search <input id="sk-q" type="search" placeholder="Name or source"></label>
   <label for="sk-src">Source <select id="sk-src"><option value="">All</option></select></label>
@@ -279,6 +292,47 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
     }).catch(() => {});
   }
   window.addEventListener("hashchange", loadIcons); loadIcons();
+  // custom cow previewer
+  const czSlots = ["Headwear", "Horns", "Hooves", "Bell", "CoatDetail"];
+  [...skins].sort((a, b) => a.name.localeCompare(b.name)).forEach((s) => $("cz-coat").add(new Option(s.name, s.id)));
+  if (coatById.ClassicCoat) $("cz-coat").value = "ClassicCoat";
+  czSlots.forEach((sl) => A.acc.filter((a) => a.slot === sl && a.model).sort((a, b) => a.name.localeCompare(b.name)).forEach((a) => $("cz-" + sl).add(new Option(a.name, a.id))));
+  let czPrev = null, czBooted = false;
+  function czCfg() {
+    const o = { coat: $("cz-coat").value, mod: $("cz-mod").value };
+    czSlots.forEach((sl) => { o[sl] = $("cz-" + sl).value; });
+    return o;
+  }
+  function czSyncMods() {
+    const cid = $("cz-coat").value, mSel = $("cz-mod");
+    mSel.length = 1;
+    const ms = Object.entries(A.mods).filter(([, m]) => m.coats.includes(cid));
+    ms.forEach(([mid, m]) => mSel.add(new Option(m.name, mid)));
+    $("cz-mod-wrap").hidden = !ms.length;
+    if (!ms.length) mSel.value = "";
+  }
+  czSyncMods();
+  function czBoot() {
+    if (czBooted || $("page-skins").hidden || !window.CowModels) return;
+    czBooted = true;
+    window.CowModels.preview($("cz-canvas"), $("cz-status"), czCfg()).then((p) => { czPrev = p; });
+  }
+  window.addEventListener("hashchange", czBoot); czBoot();
+  $("cz-coat").addEventListener("change", () => { czSyncMods(); if (czPrev) czPrev.set(czCfg()); });
+  ["cz-mod", ...czSlots.map((s) => "cz-" + s)].forEach((id) => $(id).addEventListener("change", () => { if (czPrev) czPrev.set(czCfg()); }));
+  $("cz-rand").addEventListener("click", () => {
+    const pick = (sel) => { sel.selectedIndex = Math.floor(Math.random() * sel.options.length); };
+    pick($("cz-coat")); czSyncMods();
+    if (!$("cz-mod-wrap").hidden) pick($("cz-mod"));
+    czSlots.forEach((sl) => pick($("cz-" + sl)));
+    if (czPrev) czPrev.set(czCfg());
+  });
+  $("cz-reset").addEventListener("click", () => {
+    $("cz-coat").value = coatById.ClassicCoat ? "ClassicCoat" : skins[0].id;
+    czSyncMods(); $("cz-mod").value = "";
+    czSlots.forEach((sl) => { $("cz-" + sl).value = ""; });
+    if (czPrev) czPrev.set(czCfg(), true);
+  });
   const warm = (e) => { const b = e.target.closest && e.target.closest(".thumb"); if (b && window.CowModels) window.CowModels.render(b); };
   ["sk-grid", "ac-grid", "bt-grid"].forEach((g) => { $(g).addEventListener("pointerover", warm); $(g).addEventListener("focusin", warm); });
   function filter() {

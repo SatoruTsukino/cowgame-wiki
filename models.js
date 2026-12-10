@@ -118,40 +118,73 @@
       return m;
     }
 
+    function addPart(group, [gi, hex, transp, mat, decals, mtex]) {
+      const [shape, size, cf, mt, ms, mid] = data.geo[gi];
+      let geo = unitBox;
+      if (shape === "MeshPart") geo = meshGeo(mid);
+      else if (mt === "Sphere" || shape === "Ball") geo = unitSphere;
+      else if (mt === "Wedge" || shape === "WedgePart" || shape === "Wedge" || shape === "CornerWedgePart") geo = unitWedge;
+      else if (shape === "Cylinder") geo = unitCyl;
+      const holder = new T.Group();
+      const [x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22] = cf;
+      holder.matrixAutoUpdate = false;
+      holder.matrix.set(r00, r01, r02, x, r10, r11, r12, y, r20, r21, r22, z, 0, 0, 0, 1);
+      const sx = ms ? size[0] * ms[0] : size[0], sy = ms ? size[1] * ms[1] : size[1], sz = ms ? size[2] * ms[2] : size[2];
+      const add = (m, order) => {
+        const mesh = new T.Mesh(geo, m); mesh.scale.set(sx, sy, sz);
+        if (ms) mesh.position.set(ms[3], ms[4], ms[5]);
+        if (order) mesh.renderOrder = order;
+        holder.add(mesh);
+      };
+      if (transp < 0.98) {
+        const mat0 = material(hex, transp, mat);
+        if (mid === "rbxassetid://118307746348495") { mat0.polygonOffset = true; mat0.polygonOffsetFactor = -2; mat0.polygonOffsetUnits = -100; }
+        add(mat0, transp > 0 ? 20 : 0);
+      }
+      if (mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
+      if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
+        if (typeof ti !== "string" && ti < 0) continue;
+        const layer = z || 1;
+        add(overlay(geo, ti, { mode: 1, face: FACES[face] || 0, tint: "#" + tint, alpha: 1 - dt, su, sv, size: [sx, sy, sz], layer }), (transp > 0 ? 20 : 2) + layer);
+      }
+      group.add(holder);
+    }
+
     function build(coatId) {
       const parts = data.coats[coatId];
       if (!parts) return null;
       const group = new T.Group();
-      for (const [gi, hex, transp, mat, decals, mtex] of parts) {
-        const [shape, size, cf, mt, ms, mid] = data.geo[gi];
-        let geo = unitBox;
-        if (shape === "MeshPart") geo = meshGeo(mid);
-        else if (mt === "Sphere" || shape === "Ball") geo = unitSphere;
-        else if (mt === "Wedge" || shape === "WedgePart" || shape === "Wedge" || shape === "CornerWedgePart") geo = unitWedge;
-        else if (shape === "Cylinder") geo = unitCyl;
-        const holder = new T.Group();
-        const [x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22] = cf;
-        holder.matrixAutoUpdate = false;
-        holder.matrix.set(r00, r01, r02, x, r10, r11, r12, y, r20, r21, r22, z, 0, 0, 0, 1);
-        const sx = ms ? size[0] * ms[0] : size[0], sy = ms ? size[1] * ms[1] : size[1], sz = ms ? size[2] * ms[2] : size[2];
-        const add = (m, order) => {
-          const mesh = new T.Mesh(geo, m); mesh.scale.set(sx, sy, sz);
-          if (ms) mesh.position.set(ms[3], ms[4], ms[5]);
-          if (order) mesh.renderOrder = order;
-          holder.add(mesh);
-        };
-        if (transp < 0.98) {
-          const mat0 = material(hex, transp, mat);
-          if (mid === "rbxassetid://118307746348495") { mat0.polygonOffset = true; mat0.polygonOffsetFactor = -2; mat0.polygonOffsetUnits = -100; }
-          add(mat0, transp > 0 ? 20 : 0);
+      for (const p of parts) addPart(group, p);
+      return group;
+    }
+
+    const HORN_MIDS = new Set(["rbxassetid://99624357309781", "rbxassetid://88758425187107", "rbxassetid://127809201542600", "rbxassetid://116954804680409"]);
+    const HOOF_MID = "rbxassetid://91580075120465";
+    let classicSigs = null;
+    const partSig = ([gi, hex, transp, mat]) => {
+      const [shape, size, cf, mt, ms, mid] = data.geo[gi];
+      return JSON.stringify([shape, size, cf, mid, hex, transp, mat]);
+    };
+    function buildCustom(cfg) {
+      const key = cfg.mod ? `mod:${cfg.mod}:${cfg.coat}` : cfg.coat;
+      const base = data.coats[key] || data.coats[cfg.coat] || data.coats.ClassicCoat;
+      if (!base) return null;
+      if (!classicSigs) classicSigs = new Set((data.coats.ClassicCoat || []).map(partSig));
+      const group = new T.Group();
+      for (const p of base) {
+        const mid = data.geo[p[0]][5];
+        if (cfg.Horns && HORN_MIDS.has(mid)) continue;
+        if (cfg.Hooves && mid === HOOF_MID) continue;
+        addPart(group, p);
+      }
+      for (const slot of ["Headwear", "Horns", "Hooves", "Bell", "CoatDetail"]) {
+        const id = cfg[slot];
+        if (!id) continue;
+        const acc = data.coats["acc:" + id];
+        if (!acc) continue;
+        for (const p of acc) {
+          if (!classicSigs.has(partSig(p))) addPart(group, p);
         }
-        if (mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
-        if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
-          if (typeof ti !== "string" && ti < 0) continue;
-          const layer = z || 1;
-          add(overlay(geo, ti, { mode: 1, face: FACES[face] || 0, tint: "#" + tint, alpha: 1 - dt, su, sv, size: [sx, sy, sz], layer }), (transp > 0 ? 20 : 2) + layer);
-        }
-        group.add(holder);
       }
       return group;
     }
@@ -194,7 +227,7 @@
       const p = new T.Group(); p.add(base, inner); return p;
     }
 
-    return { T, build, dispose, frame, lights, pedestal, has: (id) => !!data.coats[id] };
+    return { T, build, buildCustom, dispose, frame, lights, pedestal, has: (id) => !!data.coats[id] };
   }
 
   // ---------- thumbnails ----------
@@ -255,9 +288,40 @@
     loop();
   }
 
+  async function mountPreview(canvas, statusEl, initialCfg) {
+    let B;
+    try { B = await boot(); } catch (e) { if (statusEl) statusEl.textContent = "3D models couldn't load."; return null; }
+    const T = B.T;
+    const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const cam = new T.PerspectiveCamera(32, 1.5, 0.1, 100);
+    const ctl = new T.OrbitControls(cam, canvas);
+    ctl.enableDamping = true;
+    ctl.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ctl.autoRotateSpeed = 1.1;
+    const scene = new T.Scene(); B.lights(scene);
+    let group = null, framed = false, raf = 0;
+    const size = () => { const w = canvas.clientWidth || 420, h = canvas.clientHeight || 300; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    const set = (cfg, resetCam) => {
+      if (group) { scene.remove(group); B.dispose(group); }
+      group = B.buildCustom(cfg);
+      if (!group) return;
+      group.add(B.pedestal(group));
+      scene.add(group);
+      size();
+      if (!framed || resetCam) { ctl.target.copy(B.frame(cam, group, new T.Vector3(...VIEW))); framed = true; }
+    };
+    set(initialCfg, true);
+    if (statusEl) statusEl.textContent = "Drag to turn · scroll or pinch to zoom";
+    const loop = () => { if (canvas.offsetParent !== null) { size(); ctl.update(); r.render(scene, cam); } raf = requestAnimationFrame(loop); };
+    loop();
+    return { set, resetCamera: () => group && ctl.target.copy(B.frame(cam, group, new T.Vector3(...VIEW))) };
+  }
+
   window.CowModels = {
     // render the 3D card picture the first time a card is hovered or focused
     render(el) { if (el.dataset.done || el.dataset.queued) return; el.dataset.queued = "1"; thumbQueue.push(el); drainThumbs(); },
     open: openViewer,
+    preview: mountPreview,
   };
 })();
