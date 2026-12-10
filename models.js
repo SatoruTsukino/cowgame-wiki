@@ -40,7 +40,7 @@
     const unitCyl = new T.CylinderGeometry(0.5, 0.5, 1, 24); unitCyl.rotateZ(Math.PI / 2);
     const unitWedge = (() => {
       const a = [-.5,-.5,-.5], b = [.5,-.5,-.5], c = [.5,-.5,.5], d = [-.5,-.5,.5], e = [-.5,.5,.5], f = [.5,.5,.5];
-      const tris = [a,c,b, a,d,c, d,e,f, d,f,c, a,b,f, a,f,e, a,e,d, b,c,f];
+      const tris = [a,b,c, a,c,d, d,f,e, d,c,f, a,f,b, a,e,f, a,d,e, b,f,c];
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(tris.flat(), 3)); g.computeVertexNormals();
       return g;
     })();
