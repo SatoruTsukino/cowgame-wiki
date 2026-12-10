@@ -72,9 +72,10 @@
           else if(face==1){ax=vec3(0.,0.,1.);u=vP.x+.5;v=.5-vP.y;su=size.x;sv=size.y;}
           else if(face==2){ax=vec3(1.,0.,0.);u=.5-vP.z;v=.5-vP.y;su=size.z;sv=size.y;}
           else if(face==3){ax=vec3(-1.,0.,0.);u=vP.z+.5;v=.5-vP.y;su=size.z;sv=size.y;}
-          else if(face==4){ax=vec3(0.,1.,0.);u=vP.x+.5;v=vP.z+.5;su=size.x;sv=size.z;}
+          else if(face==4){ax=vec3(0.,1.,0.);u=.5-vP.x;v=.5-vP.z;su=size.x;sv=size.z;}
           else {ax=vec3(0.,-1.,0.);u=vP.x+.5;v=.5-vP.z;su=size.x;sv=size.z;}
-          if(dot(n,ax)<0.3) discard;
+          vec3 an=abs(n); float mx=max(an.x,max(an.y,an.z));
+          if(dot(n,ax)<mx-0.001) discard;
           if(studs.x>0.){u=fract(u*su/studs.x);v=fract(v*sv/studs.y);}
           if(u<0.||u>1.||v<0.||v>1.) discard; uv=vec2(u,v); }
         vec4 c=texture2D(map, tile.xy+clamp(uv,inset,1.-inset)*tile.zw);
@@ -113,7 +114,7 @@
       else if (mat === "Wood" || mat === "WoodPlanks" || mat === "Slate") m.roughness = 0.85;
       else if (mat === "Neon") { m.emissive = color.clone(); m.emissiveIntensity = 0.85; }
       else if (mat === "Glass" || mat === "Ice") { m.roughness = 0.1; }
-      if (transp > 0) { m.transparent = true; m.opacity = 1 - transp; if (transp > 0.3) m.depthWrite = false; }
+      if (transp > 0) { m.transparent = true; m.opacity = 1 - transp; if (transp > 0.45) m.depthWrite = false; }
       return m;
     }
 
@@ -144,7 +145,7 @@
         if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
           if (typeof ti !== "string" && ti < 0) continue;
           const layer = z || 1;
-          add(overlay(geo, ti, { mode: 1, face: FACES[face] || 0, tint: "#" + tint, alpha: 1 - dt, su, sv, size: [sx, sy, sz], layer }), 2 + layer);
+          add(overlay(geo, ti, { mode: 1, face: FACES[face] || 0, tint: "#" + tint, alpha: 1 - dt, su, sv, size: [sx, sy, sz], layer }), (transp > 0 ? 20 : 2) + layer);
         }
         group.add(holder);
       }
