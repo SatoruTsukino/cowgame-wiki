@@ -96,7 +96,7 @@
       const layer = opts.layer || 1; // Roblox Decal.ZIndex: higher draws on top
       return new T.ShaderMaterial({
         vertexShader: overlayVS, fragmentShader: overlayFS, transparent: true, depthWrite: false,
-        polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 * layer,
+        polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -4 * layer,
         uniforms: {
           map: { value: map }, tile: { value: tileRect }, inset: { value: inset },
           mode: { value: opts.mode }, face: { value: opts.face || 0 }, tint: { value: new T.Color(opts.tint || "#ffffff") },
@@ -140,7 +140,11 @@
           if (order) mesh.renderOrder = order;
           holder.add(mesh);
         };
-        if (transp < 0.98) add(material(hex, transp, mat), transp > 0 ? 20 : 0);
+        if (transp < 0.98) {
+          const mat0 = material(hex, transp, mat);
+          if (mid === "rbxassetid://118307746348495") { mat0.polygonOffset = true; mat0.polygonOffsetFactor = -2; mat0.polygonOffsetUnits = -100; }
+          add(mat0, transp > 0 ? 20 : 0);
+        }
         if (mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
         if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
           if (typeof ti !== "string" && ti < 0) continue;
