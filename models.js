@@ -12,9 +12,9 @@
       await loadScript(THREE_URL);
       await loadScript(ORBIT_URL);
       const [data, bin] = await Promise.all([
-        fetch("coats.json?v=720ac155").then((r) => r.json()),
+        fetch("coats.json?v=9b055e1e").then((r) => r.json()),
         // meshes.txt = base64 of gzip of the binary mesh pack (artifacts don't serve .bin)
-        fetch("meshes.txt?v=6624e365").then((r) => r.text()).then((t) => {
+        fetch("meshes.txt?v=ff9bc80c").then((r) => r.text()).then((t) => {
           const raw = Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0));
           return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
         }),
