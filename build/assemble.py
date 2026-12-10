@@ -17,6 +17,7 @@ PAGES = [
     ('danger', 'Farmers & raids', 'Staying uncaught, and the Field Raids', ['farmers', 'raids']),
     ('animals', 'Animals & herds', 'Herds, cats and dogs, personalities, bunnies', ['herds', 'companions', 'personality', 'bunnies']),
     ('skins', 'Skins', 'Every coat, where it comes from, and crate odds', ['skins', 'accessories', 'crates']),
+    ('badges', 'Badges, titles & emotes', 'Badges, titles and emotes, and how to earn them', ['badges']),
     ('activities', 'Activities', 'Caravan, Caverns, fishing and rafting', ['caravan', 'caverns', 'fishing', 'rafting']),
     ('quests', 'Quests & events', 'Quests, daily rewards, auctions and events', ['worldmap', 'quests', 'dailies', 'auction', 'events', 'world']),
 ]
@@ -33,13 +34,22 @@ secs['skins'] = '''<h2 id="skins">Skins</h2>
 <div class="skins" id="sk-grid"></div>
 '''
 secs['accessories'] = '''<h2 id="accessories">Accessories</h2>
-<p>Hats, horns, hooves, bells, coat details, titles, trails and emotes you can get right now. Hover a card to see it on a Classic cow; click for details.</p>
+<p>Hats, horns, hooves, bells, coat details and trails you can get right now. Hover a card to see it on a Classic cow; click for details.</p>
 <div class="filters" role="search">
   <label for="ac-q">Search <input id="ac-q" type="search" placeholder="Name or source"></label>
   <label for="ac-slot">Type <select id="ac-slot"><option value="">All</option></select></label>
   <span class="count" id="ac-count" aria-live="polite"></span>
 </div>
 <div class="skins" id="ac-grid"></div>
+'''
+secs['badges'] = '''<h2 id="badges">Badges, titles &amp; emotes</h2>
+<p>Badges, titles and emotes you can earn in the live game right now, and how to get each one. Click any card for details.</p>
+<div class="filters" role="search">
+  <label for="bt-q">Search <input id="bt-q" type="search" placeholder="Name or source"></label>
+  <label for="bt-slot">Type <select id="bt-slot"><option value="">All</option></select></label>
+  <span class="count" id="bt-count" aria-live="polite"></span>
+</div>
+<div class="skins" id="bt-grid"></div>
 '''
 
 cards = ''.join(
@@ -155,21 +165,25 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
   });
   $("sk-grid").innerHTML = cardsHtml.join("");
   const all = [...$("sk-grid").children];
-  const thumbs = () => document.querySelectorAll("#sk-grid .thumb, #ac-grid .thumb");
+  const thumbs = () => document.querySelectorAll("#sk-grid .thumb, #ac-grid .thumb, #bt-grid .thumb");
   const A = JSON.parse($("acc-data").textContent);
   const coatById = Object.fromEntries(skins.map((s) => [s.id, s]));
   const accById = Object.fromEntries(A.acc.map((a) => [a.id, a]));
-  const SLOT_NAMES = { Headwear: "Hats", Horns: "Horns", Hooves: "Hooves", Bell: "Bells", CoatDetail: "Coat details", Pin: "Pins", Title: "Titles", Trail: "Trails", Emote: "Emotes" };
+  const SLOT_NAMES = { Headwear: "Hats", Horns: "Horns", Hooves: "Hooves", Bell: "Bells", CoatDetail: "Coat details", Pin: "Badges", Title: "Titles", Trail: "Trails", Emote: "Emotes" };
+  const BADGE_SLOTS = new Set(["Pin", "Title", "Emote"]);
   const ACC_TINT = "#c9a46a";
-  // accessory cards
+  // accessory + badge/title/emote cards
   A.acc.sort((a, b) => Object.keys(SLOT_NAMES).indexOf(a.slot) - Object.keys(SLOT_NAMES).indexOf(b.slot) || RORDER.indexOf(a.rarity) - RORDER.indexOf(b.rarity) || a.name.localeCompare(b.name));
-  $("ac-grid").innerHTML = A.acc.map((a) => {
+  const accCard = (a) => {
     const chip = a.rarity !== "—" ? `<span class="chip" style="background:${RC[a.rarity] || "var(--muted)"}">${esc(a.rarity)}</span>` : "";
     return `<article class="skin" data-slot="${esc(a.slot)}" data-q="${esc((a.name + " " + a.source).toLowerCase())}">
       <button type="button" class="thumb" style="--tint:${ACC_TINT}" data-kind="acc" data-id="${esc(a.id)}" data-coat="acc:${esc(a.id)}" data-name="${esc(a.name)}" aria-label="${esc(a.name)} details"></button><h4>${esc(a.name)}</h4>
       <div><div class="meta">${chip}<span class="src">${esc(SLOT_NAMES[a.slot] || a.slot)} · ${esc(a.source)}</span></div>${a.tag ? `<p>${esc(a.tag)}</p>` : ""}</div></article>`;
-  }).join("");
-  Object.keys(SLOT_NAMES).filter((k) => A.acc.some((a) => a.slot === k)).forEach((k) => $("ac-slot").add(new Option(SLOT_NAMES[k], k)));
+  };
+  const accItems = A.acc.filter((a) => !BADGE_SLOTS.has(a.slot));
+  const btItems = A.acc.filter((a) => BADGE_SLOTS.has(a.slot));
+  $("ac-grid").innerHTML = accItems.map(accCard).join("");
+  Object.keys(SLOT_NAMES).filter((k) => !BADGE_SLOTS.has(k) && accItems.some((a) => a.slot === k)).forEach((k) => $("ac-slot").add(new Option(SLOT_NAMES[k], k)));
   const accAll = [...$("ac-grid").children];
   function accFilter() {
     const q = $("ac-q").value.trim().toLowerCase(), sl = $("ac-slot").value; let n = 0;
@@ -177,6 +191,15 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
     $("ac-count").textContent = `${n} of ${accAll.length} items`;
   }
   ["ac-q", "ac-slot"].forEach((id) => $(id).addEventListener("input", accFilter)); accFilter();
+  $("bt-grid").innerHTML = btItems.map(accCard).join("");
+  Object.keys(SLOT_NAMES).filter((k) => BADGE_SLOTS.has(k) && btItems.some((a) => a.slot === k)).forEach((k) => $("bt-slot").add(new Option(SLOT_NAMES[k], k)));
+  const btAll = [...$("bt-grid").children];
+  function btFilter() {
+    const q = $("bt-q").value.trim().toLowerCase(), sl = $("bt-slot").value; let n = 0;
+    btAll.forEach((el) => { const ok = (!q || el.dataset.q.includes(q)) && (!sl || el.dataset.slot === sl); el.hidden = !ok; if (ok) n++; });
+    $("bt-count").textContent = `${n} of ${btAll.length} items`;
+  }
+  ["bt-q", "bt-slot"].forEach((id) => $(id).addEventListener("input", btFilter)); btFilter();
 
   // detail panel, laid out like the in-game closet detail
   let ICONS = null;
@@ -243,7 +266,7 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
   }
   let iconsLoaded = false;
   function loadIcons() {
-    if (iconsLoaded || $("page-skins").hidden) return;
+    if (iconsLoaded || ($("page-skins").hidden && $("page-badges").hidden)) return;
     iconsLoaded = true;
     fetch("icons.json").then((r) => r.json()).then((I) => {
       ICONS = I;
@@ -257,7 +280,7 @@ app = '''<script id="skin-data" type="application/json">''' + skins + '''</scrip
   }
   window.addEventListener("hashchange", loadIcons); loadIcons();
   const warm = (e) => { const b = e.target.closest && e.target.closest(".thumb"); if (b && window.CowModels) window.CowModels.render(b); };
-  ["sk-grid", "ac-grid"].forEach((g) => { $(g).addEventListener("pointerover", warm); $(g).addEventListener("focusin", warm); });
+  ["sk-grid", "ac-grid", "bt-grid"].forEach((g) => { $(g).addEventListener("pointerover", warm); $(g).addEventListener("focusin", warm); });
   function filter() {
     const q = $("sk-q").value.trim().toLowerCase(), g = $("sk-src").value, r = $("sk-r").value;
     let n = 0;
