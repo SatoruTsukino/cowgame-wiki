@@ -63,7 +63,7 @@
     const FACES = { Front: 0, Back: 1, Right: 2, Left: 3, Top: 4, Bottom: 5 };
     const overlayVS = `varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec3 vWN;
       void main(){ vP=position; vN=normal; vUv=uv; vWN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
-    const overlayFS = `uniform sampler2D map; uniform vec4 tile; uniform int mode; uniform int face; uniform vec3 tint; uniform float alpha; uniform vec2 studs; uniform vec3 size;
+    const overlayFS = `uniform sampler2D map; uniform vec4 tile; uniform int mode; uniform int face; uniform vec3 tint; uniform float alpha; uniform vec2 studs; uniform vec3 size; uniform float inset;
       varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec3 vWN;
       void main(){ vec2 uv; vec3 n=normalize(vN);
         if(mode==0){ uv=vUv; } else {
@@ -74,19 +74,19 @@
           else if(face==3){ax=vec3(-1.,0.,0.);u=vP.z+.5;v=.5-vP.y;su=size.z;sv=size.y;}
           else if(face==4){ax=vec3(0.,1.,0.);u=vP.x+.5;v=vP.z+.5;su=size.x;sv=size.z;}
           else {ax=vec3(0.,-1.,0.);u=vP.x+.5;v=.5-vP.z;su=size.x;sv=size.z;}
-          if(dot(n,ax)<0.15) discard;
+          if(dot(n,ax)<0.3) discard;
           if(studs.x>0.){u=fract(u*su/studs.x);v=fract(v*sv/studs.y);}
           if(u<0.||u>1.||v<0.||v>1.) discard; uv=vec2(u,v); }
-        vec4 c=texture2D(map, tile.xy+clamp(uv,.004,.996)*tile.zw);
+        vec4 c=texture2D(map, tile.xy+clamp(uv,inset,1.-inset)*tile.zw);
         float a=c.a*alpha; if(a<.03) discard;
         vec3 wn=normalize(vWN); float l=.68+.18*max(dot(wn,normalize(vec3(.5,.8,-.4))),0.)+.06*wn.y;
         gl_FragColor=vec4(c.rgb*tint*l,a); }`;
 
     function overlay(geo, texIndex, opts) {
-      let map, tileRect;
+      let map, tileRect, inset = 0.009;
       if (typeof texIndex === "string") {
         const [img, x, y, w, h] = A.extra[texIndex];
-        map = atlas.extra[img]; tileRect = new T.Vector4(x, y, w, h);
+        map = atlas.extra[img]; tileRect = new T.Vector4(x, y, w, h); inset = 0.004;
       } else {
         const perPage = A.cols * A.rows, page = Math.floor(texIndex / perPage), local = texIndex % perPage;
         const col = local % A.cols, row = Math.floor(local / A.cols);
@@ -95,9 +95,9 @@
       const layer = opts.layer || 1; // Roblox Decal.ZIndex: higher draws on top
       return new T.ShaderMaterial({
         vertexShader: overlayVS, fragmentShader: overlayFS, transparent: true, depthWrite: false,
-        polygonOffset: true, polygonOffsetFactor: -2 * layer, polygonOffsetUnits: -2 * layer,
+        polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 * layer,
         uniforms: {
-          map: { value: map }, tile: { value: tileRect },
+          map: { value: map }, tile: { value: tileRect }, inset: { value: inset },
           mode: { value: opts.mode }, face: { value: opts.face || 0 }, tint: { value: new T.Color(opts.tint || "#ffffff") },
           alpha: { value: opts.alpha == null ? 1 : opts.alpha }, studs: { value: new T.Vector2(opts.su || 0, opts.sv || 0) },
           size: { value: new T.Vector3(...(opts.size || [1, 1, 1])) },
@@ -112,7 +112,7 @@
       else if (mat === "Fabric" || mat === "Leather" || mat === "Grass" || mat === "Sand") m.roughness = 0.95;
       else if (mat === "Wood" || mat === "WoodPlanks" || mat === "Slate") m.roughness = 0.85;
       else if (mat === "Neon") { m.emissive = color.clone(); m.emissiveIntensity = 0.85; }
-      else if (mat === "Glass" || mat === "Ice") { m.roughness = 0.1; transp = Math.max(transp, 0.35); }
+      else if (mat === "Glass" || mat === "Ice") { m.roughness = 0.1; }
       if (transp > 0) { m.transparent = true; m.opacity = 1 - transp; if (transp > 0.3) m.depthWrite = false; }
       return m;
     }
@@ -139,7 +139,7 @@
           if (order) mesh.renderOrder = order;
           holder.add(mesh);
         };
-        add(material(hex, transp, mat));
+        if (transp < 0.98) add(material(hex, transp, mat), transp > 0 ? 20 : 0);
         if (mtex >= 0) add(overlay(geo, mtex, { mode: 0 }), 1);
         if (decals) for (const [face, ti, tint, dt, su, sv, z] of [...decals].sort((a, b) => (a[6] || 1) - (b[6] || 1))) {
           if (typeof ti !== "string" && ti < 0) continue;
