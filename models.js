@@ -84,7 +84,7 @@
         gl_FragColor=vec4(c.rgb*tint*l,a); }`;
 
     function overlay(geo, texIndex, opts) {
-      let map, tileRect, inset = 0.009;
+      let map, tileRect, inset = 0.02;
       if (typeof texIndex === "string") {
         const [img, x, y, w, h] = A.extra[texIndex];
         map = atlas.extra[img]; tileRect = new T.Vector4(x, y, w, h); inset = 0.004;
